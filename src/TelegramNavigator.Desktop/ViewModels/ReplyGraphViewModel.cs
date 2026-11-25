@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using TelegramNavigator.Core.Analytics;
 using TelegramNavigator.Core.Models;
 
@@ -6,59 +7,61 @@ namespace TelegramNavigator.Desktop.ViewModels;
 
 /// <summary>
 /// ViewModel для графа связей (кто кому отвечает).
-/// Содержит узлы (участники) и рёбра (связи) с позициями для отрисовки на Canvas.
 /// </summary>
 public partial class ReplyGraphViewModel : ViewModelBase
 {
-    /// <summary>Узлы графа (участники) с позициями.</summary>
     public ObservableCollection<GraphNodeViewModel> Nodes { get; } = new();
-
-    /// <summary>Рёбра графа со стартовыми/конечными координатами.</summary>
     public ObservableCollection<GraphLinkViewModel> Links { get; } = new();
 
-    /// <summary>Ширина области отрисовки.</summary>
     public double Width { get; set; } = 600;
-
-    /// <summary>Высота области отрисовки.</summary>
     public double Height { get; set; } = 400;
-
-    /// <summary>Максимальное количество ответов (для нормализации толщины линий).</summary>
     public int MaxCount { get; private set; } = 1;
 
-    private List<string> _authors = new();
+    private List<ReplyEdge> _pairs = new();
 
     public void Update(IReadOnlyList<ChatMessage> messages, IChatAnalyzer analyzer)
     {
-        var pairs = analyzer.GetReplyPairs(messages, 20);
-        if (pairs.Count == 0) return;
+        _pairs = analyzer.GetReplyPairs(messages, 20).ToList();
+        if (_pairs.Count == 0) return;
 
-        _authors = pairs
+        var authors = _pairs
             .SelectMany(p => new[] { p.From, p.To })
             .Distinct()
             .OrderBy(a => a)
             .ToList();
 
-        MaxCount = pairs.Max(p => p.Count);
+        MaxCount = _pairs.Max(p => p.Count);
 
         var centerX = Width / 2;
         var centerY = Height / 2;
         var radius = Math.Min(Width, Height) / 2 - 60;
 
         Nodes.Clear();
-        for (int i = 0; i < _authors.Count; i++)
+        for (int i = 0; i < authors.Count; i++)
         {
-            var angle = 2 * Math.PI * i / _authors.Count - Math.PI / 2;
-            var x = centerX + radius * Math.Cos(angle);
-            var y = centerY + radius * Math.Sin(angle);
+            var angle = 2 * Math.PI * i / authors.Count - Math.PI / 2;
             Nodes.Add(new GraphNodeViewModel(
-                Name: _authors[i],
-                X: x,
-                Y: y,
-                Color: GetColor(i)));
+                authors[i],
+                centerX + radius * Math.Cos(angle),
+                centerY + radius * Math.Sin(angle),
+                GetColor(i)));
         }
 
+        RebuildLinks();
+    }
+
+    public void MoveNode(string? name, double x, double y)
+    {
+        var node = Nodes.FirstOrDefault(n => n.Name == name);
+        if (node is null) return;
+        node.MoveTo(x, y);
+        RebuildLinks();
+    }
+
+    private void RebuildLinks()
+    {
         Links.Clear();
-        foreach (var pair in pairs)
+        foreach (var pair in _pairs)
         {
             var fromNode = Nodes.FirstOrDefault(n => n.Name == pair.From);
             var toNode = Nodes.FirstOrDefault(n => n.Name == pair.To);
@@ -84,12 +87,32 @@ public partial class ReplyGraphViewModel : ViewModelBase
     }
 }
 
-/// <summary>
-/// Узел графа — участник с позицией на Canvas.
-/// </summary>
-public record GraphNodeViewModel(string Name, double X, double Y, string Color);
+public partial class GraphNodeViewModel : ViewModelBase
+{
+    public GraphNodeViewModel(string name, double x, double y, string color)
+    {
+        Name = name;
+        _x = x;
+        _y = y;
+        Color = color;
+    }
 
-/// <summary>
-/// Ребро графа — линия между двумя узлами.
-/// </summary>
-public record GraphLinkViewModel(double X1, double Y1, double X2, double Y2, double Thickness, int Count);
+    public string Name { get; }
+    public string Color { get; }
+
+    [ObservableProperty]
+    private double _x;
+
+    [ObservableProperty]
+    private double _y;
+
+    public void MoveTo(double x, double y)
+    {
+        X = x;
+        Y = y;
+    }
+}
+
+public record GraphLinkViewModel(
+    double X1, double Y1, double X2, double Y2,
+    double Thickness, int Count);

@@ -153,9 +153,9 @@
 		  </StackPanel>
 		</ScrollViewer>
 	  </TabItem>
-<TabItem Header="Связи">
+	  <TabItem Header="Связи">
 		<views:ReplyGraphView Graph="{Binding ReplyGraph}" />
-	</TabItem>
+	  </TabItem>
 	  </TabControl>
   </Grid>
 </Window>
