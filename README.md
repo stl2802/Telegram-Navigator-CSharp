@@ -1,4 +1,6 @@
-# Telegram-Navigator-CSharp
+## Telegram-Navigator-CSharp
+
+# 241-321 Максимов Андрей
 
 Telegram Navigator — приложение на C# для просмотра истории чата из JSON-экспорта Telegram Desktop. Оно работает с локальными файлами и не требует входа в аккаунт Telegram.
 

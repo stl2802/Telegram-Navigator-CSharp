@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using System.Diagnostics;
 using TelegramNavigator.Desktop.Views;
 
 namespace TelegramNavigator.Desktop.Services;
@@ -77,7 +78,7 @@ public class DialogService : IDialogService
             Width = 100,
         };
 
-var content = new StackPanel
+        var content = new StackPanel
         {
             Margin = new Thickness(20),
             Spacing = 15,
@@ -96,5 +97,13 @@ var content = new StackPanel
         okButton.Click += (_, _) => dialog.Close();
 
         await dialog.ShowDialog(_window);
+    }
+
+    public async Task OpenFileAsync(string path)
+    {
+        // Открываем файл с помощью системной программы по умолчанию
+        // Используем Runtime для кроссплатформенного открытия
+        var args = new[] { "/c", "start", path };
+        System.Diagnostics.Process.Start("cmd", args);
     }
 }

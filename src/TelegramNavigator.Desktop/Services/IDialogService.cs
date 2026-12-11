@@ -18,4 +18,9 @@ public interface IDialogService
 
     /// <summary>Показать модальное окно с ошибкой.</summary>
     Task ShowErrorAsync(string title, string message);
+
+    /// <summary>
+    /// Открыть файл с помощью системной программы по умолчанию.
+    /// </summary>
+    Task OpenFileAsync(string path);
 }

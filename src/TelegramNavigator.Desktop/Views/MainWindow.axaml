@@ -45,6 +45,7 @@
 		</StackPanel>
 		<CheckBox Content="Только медиа" IsChecked="{Binding OnlyWithMedia}" />
 		<CheckBox Content="Только ссылки" IsChecked="{Binding OnlyWithLinks}" />
+		<Button Content="Сбросить фильтры" Command="{Binding ClearFiltersCommand}" HorizontalAlignment="Stretch" />
 	  </StackPanel>
 	</ScrollViewer>
 	<TabControl Grid.Row="1" Grid.Column="1" Margin="5">
@@ -60,6 +61,25 @@
 				  <TextBlock Text="{Binding DateText}" Foreground="Gray" />
 				</StackPanel>
 				<TextBlock Text="{Binding Text}" TextWrapping="Wrap" MaxWidth="600" />
+				<!-- Inline-превью фото -->
+				<Image Source="{Binding PhotoBitmap}"
+					   MaxWidth="400" MaxHeight="300"
+					   Stretch="UniformToFill" IsVisible="{Binding HasPhoto}" />
+				<!-- Информация о медиа-файле -->
+				<StackPanel Orientation="Horizontal" Spacing="6"
+							IsVisible="{Binding HasMediaFile}">
+				  <TextBlock Text="{Binding MediaKindStr}" Foreground="Gray" />
+				  <Button Content="{Binding MediaFileName}"
+						  Command="{Binding OpenMediaFileCommand}"
+						  Foreground="Blue"
+						  IsVisible="{Binding MediaFileAvailable}" />
+				  <TextBlock Text="{Binding MediaFileName}"
+							 Foreground="Gray"
+							 IsVisible="{Binding MediaFileNotAvailable}" />
+				  <TextBlock Text="{Binding MediaStatusText}"
+							 Foreground="Red"
+							 IsVisible="{Binding MediaFileNotAvailable}" />
+				</StackPanel>
 			  </StackPanel>
 			</DataTemplate>
 		  </ListBox.ItemTemplate>
@@ -76,6 +96,27 @@
 				  <TextBlock Text="{Binding DateText}" Foreground="Gray" />
 				</StackPanel>
 				<TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+				<!-- Inline-превью фото -->
+				<Image Source="{Binding PhotoBitmap}"
+					   MaxWidth="400" MaxHeight="300"
+					   Stretch="UniformToFill" IsVisible="{Binding HasPhoto}" />
+				<!-- Информация о медиа-файле -->
+				<StackPanel Orientation="Horizontal" Spacing="6"
+							IsVisible="{Binding HasMediaFile}">
+				  <TextBlock Text="{Binding MediaKindStr}" Foreground="Gray" />
+				  <!-- Файл доступен — синяя кнопка-ссылка -->
+				  <Button Content="{Binding MediaFileName}"
+						  Command="{Binding OpenMediaFileCommand}"
+						  Foreground="Blue"
+						  IsVisible="{Binding MediaFileAvailable}" />
+				  <!-- Файл недоступен — серый текст + статус -->
+				  <TextBlock Text="{Binding MediaFileName}"
+							 Foreground="Gray"
+							 IsVisible="{Binding MediaFileNotAvailable}" />
+				  <TextBlock Text="{Binding MediaStatusText}"
+							 Foreground="Red"
+							 IsVisible="{Binding MediaFileNotAvailable}" />
+				</StackPanel>
 			  </StackPanel>
 			</DataTemplate>
 		  </ListBox.ItemTemplate>
