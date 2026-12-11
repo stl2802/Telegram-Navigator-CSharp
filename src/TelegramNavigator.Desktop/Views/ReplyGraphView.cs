@@ -31,6 +31,18 @@ public class ReplyGraphView : Control
 
     static ReplyGraphView() => AffectsRender<ReplyGraphView>(GraphProperty);
 
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property != GraphProperty) return;
+
+        _zoom = 1;
+        _offset = default;
+        _isDragging = false;
+        _isDraggingNode = false;
+        _draggedNode = null;
+    }
+
     public ReplyGraphView()
     {
         ClipToBounds = true;
@@ -110,16 +122,22 @@ public class ReplyGraphView : Control
 
         using var _ = context.PushTransform(new Matrix(_zoom, 0, 0, _zoom, _offset.X, _offset.Y));
 
+        var labels = new List<(FormattedText Text, Point Midpoint, Vector Normal, double Clearance)>();
+        var occupied = new List<Rect>();
         foreach (var link in graph.Links)
         {
-            var pen = new Pen(Brushes.Gray, link.Thickness, lineCap: PenLineCap.Round);
-            context.DrawLine(pen, new Point(link.X1, link.Y1), new Point(link.X2, link.Y2));
+            var start = new Point(link.X1, link.Y1);
+            var end = new Point(link.X2, link.Y2);
+            var delta = new Vector(end.X - start.X, end.Y - start.Y);
+            if (delta.Length == 0) continue;
 
-            var mx = (link.X1 + link.X2) / 2;
-            var my = (link.Y1 + link.Y2) / 2;
-            var ft = new FormattedText(link.Count.ToString(), CultureInfo.CurrentCulture,
+            var normal = new Vector(-delta.Y, delta.X) / delta.Length;
+            var pen = new Pen(Brushes.Gray, link.Thickness, lineCap: PenLineCap.Round);
+            context.DrawLine(pen, start, end);
+
+            var label = new FormattedText(link.Count.ToString(), CultureInfo.CurrentCulture,
                 FlowDirection.LeftToRight, Typeface.Default, 12, Brushes.Black);
-            context.DrawText(ft, new Point(mx - 10, my - 10));
+            labels.Add((label, start + delta / 2, normal, link.Thickness / 2 + 3));
         }
 
         foreach (var node in graph.Nodes)
@@ -132,7 +150,30 @@ public class ReplyGraphView : Control
 
             var ft = new FormattedText(node.Name, CultureInfo.CurrentCulture,
                 FlowDirection.LeftToRight, Typeface.Default, 13, Brushes.Black);
-            context.DrawText(ft, new Point(node.X + r + 5, node.Y - 8));
+            var origin = new Point(node.X + r + 5, node.Y - 8);
+            context.DrawText(ft, origin);
+            occupied.Add(new Rect(origin, new Size(ft.Width, ft.Height)).Inflate(2));
+            occupied.Add(new Rect(node.X - r - 1, node.Y - r - 1, 2 * r + 2, 2 * r + 2));
+        }
+
+        var visibleArea = new Rect(ScreenToGraph(default), new Size(Bounds.Width / _zoom, Bounds.Height / _zoom));
+        foreach (var (label, midpoint, normal, clearance) in labels)
+        {
+            var halfWidth = label.Width / 2 + 3;
+            var halfHeight = label.Height / 2 + 2;
+            var distance = clearance + Math.Abs(normal.X) * halfWidth + Math.Abs(normal.Y) * halfHeight;
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                var side = attempt % 2 == 0 ? 1 : -1;
+                var center = midpoint + normal * (side * (distance + attempt / 2 * 18));
+                var bounds = new Rect(center.X - halfWidth, center.Y - halfHeight, 2 * halfWidth, 2 * halfHeight);
+                if (!visibleArea.Contains(bounds) || occupied.Any(rect => rect.Intersects(bounds))) continue;
+
+                context.FillRectangle(Brushes.White, bounds, 3);
+                context.DrawText(label, new Point(bounds.X + 3, bounds.Y + 2));
+                occupied.Add(bounds.Inflate(2));
+                break;
+            }
         }
     }
 }

@@ -96,7 +96,8 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>
     /// Граф связей (кто кому отвечает).
     /// </summary>
-    public ReplyGraphViewModel ReplyGraph { get; } = new();
+    [ObservableProperty]
+    private ReplyGraphViewModel _replyGraph = new();
 
     // ===== Команды =====
 
@@ -330,7 +331,9 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         Analytics.Update(chat.Messages, _analyzer);
-        ReplyGraph.Update(chat.Messages, _analyzer);
+        var replyGraph = new ReplyGraphViewModel { IsGraphView = ReplyGraph.IsGraphView };
+        replyGraph.Update(chat.Messages, _analyzer);
+        ReplyGraph = replyGraph;
     }
 
     private void ApplyCurrentFilter()

@@ -11,6 +11,7 @@ public partial class ReplyGraphViewModel : ViewModelBase
     public ObservableCollection<GraphNodeViewModel> Nodes { get; } = new();
     public ObservableCollection<GraphLinkViewModel> Links { get; } = new();
     public ObservableCollection<ReplyEdgeViewModel> Edges { get; } = new();
+    public bool HasReplies => Edges.Count > 0;
 
     public double Width { get; set; } = 600;
     public double Height { get; set; } = 400;
@@ -36,8 +37,25 @@ public partial class ReplyGraphViewModel : ViewModelBase
 
     public void Update(IReadOnlyList<ChatMessage> messages, IChatAnalyzer analyzer)
     {
-        _pairs = analyzer.GetReplyPairs(messages, 20).ToList();
-        if (_pairs.Count == 0) return;
+        const int maxPairs = 20;
+        var directedPairs = analyzer.GetReplyPairs(messages, int.MaxValue);
+        _pairs = directedPairs
+            .GroupBy(pair => string.CompareOrdinal(pair.From, pair.To) < 0
+                ? (First: pair.From, Second: pair.To)
+                : (First: pair.To, Second: pair.From))
+            .Select(group => new ReplyEdge(group.Key.First, group.Key.Second, group.Sum(pair => pair.Count)))
+            .OrderByDescending(pair => pair.Count)
+            .Take(maxPairs)
+            .ToList();
+        Nodes.Clear();
+        Edges.Clear();
+        Links.Clear();
+        MaxCount = 1;
+        if (_pairs.Count == 0)
+        {
+            OnPropertyChanged(nameof(HasReplies));
+            return;
+        }
 
         var authors = _pairs.SelectMany(p => new[] { p.From, p.To }).Distinct().OrderBy(a => a).ToList();
         MaxCount = _pairs.Max(p => p.Count);
@@ -46,18 +64,17 @@ public partial class ReplyGraphViewModel : ViewModelBase
         var cy = Height / 2;
         var r = Math.Min(Width, Height) / 2 - 60;
 
-        Nodes.Clear();
         for (int i = 0; i < authors.Count; i++)
         {
             var a = 2 * Math.PI * i / authors.Count - Math.PI / 2;
             Nodes.Add(new GraphNodeViewModel(authors[i], cx + r * Math.Cos(a), cy + r * Math.Sin(a), GetColor(i)));
         }
 
-        Edges.Clear();
-        foreach (var p in _pairs)
+        foreach (var p in directedPairs.Take(maxPairs))
             Edges.Add(new ReplyEdgeViewModel(p.From, p.To, p.Count));
 
         RebuildLinks();
+        OnPropertyChanged(nameof(HasReplies));
     }
 
     public void MoveNode(string? name, double x, double y)

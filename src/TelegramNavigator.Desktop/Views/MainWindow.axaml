@@ -23,6 +23,7 @@
 	  <Button Content="Тема" Command="{Binding ToggleThemeCommand}" />
 	  <Button Content="Справка" Command="{Binding ShowHelpCommand}" />
 	  <Button Content="Выбрать все" Command="{Binding SelectAllForExportCommand}" />
+	  <Button Content="Сохранить в PDF" Command="{Binding ExportPdfCommand}" />
 	</StackPanel>
 	<StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="10">
 	  <ProgressBar IsVisible="{Binding IsBusy}" IsIndeterminate="{Binding IsBusy}" Width="200" />
@@ -34,10 +35,14 @@
 		<TextBox Name="SearchBox" Text="{Binding SearchText}" PlaceholderText="Поиск" />
 		<TextBlock Text="Автор" />
 		<ComboBox ItemsSource="{Binding Authors}" SelectedItem="{Binding SelectedAuthor}" HorizontalAlignment="Stretch" />
-		<TextBlock Text="От" />
-		<DatePicker SelectedDate="{Binding DateFrom}" />
-		<TextBlock Text="До" />
-		<DatePicker SelectedDate="{Binding DateTo}" />
+		<StackPanel Spacing="4">
+		  <TextBlock Text="От" />
+		  <DatePicker SelectedDate="{Binding DateFrom}" HorizontalAlignment="Stretch" MinWidth="0" />
+		</StackPanel>
+		<StackPanel Spacing="4">
+		  <TextBlock Text="До" />
+		  <DatePicker SelectedDate="{Binding DateTo}" HorizontalAlignment="Stretch" MinWidth="0" />
+		</StackPanel>
 		<CheckBox Content="Только медиа" IsChecked="{Binding OnlyWithMedia}" />
 		<CheckBox Content="Только ссылки" IsChecked="{Binding OnlyWithLinks}" />
 	  </StackPanel>
@@ -172,6 +177,9 @@
 			  </DataTemplate>
 			</ListBox.ItemTemplate>
 		  </ListBox>
+		  <TextBlock Grid.Row="1" Text="Нет ответов между участниками в этом чате."
+					 HorizontalAlignment="Center" VerticalAlignment="Center"
+					 IsHitTestVisible="False" IsVisible="{Binding !ReplyGraph.HasReplies}" />
 		</Grid>
 	  </TabItem>
 	  </TabControl>
